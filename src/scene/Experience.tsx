@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { createWordTexture } from './createWordTexture.ts'
+import { createWordTexture, MEMON_GLYPHS, SAAB_GLYPHS } from './createWordTexture.ts'
 import { FluidSolver } from './fluid/FluidSolver.ts'
 import { pointerState, scrollState } from './scrollState.ts'
 import { FULLSCREEN_VERT } from './shaders/fullscreenVert.ts'
@@ -9,13 +9,19 @@ import { EXPERIENCE_FRAG } from './shaders/experienceFrag.ts'
 
 const VIS_HEIGHT = 1.65
 const BASE_WATERLINE = 0.54
+const SAAB_CENTER_Y = -3.0
 
 export function Experience() {
   const { gl, size } = useThree()
   const prevProgressRef = useRef(0)
+  const scrollBoostRef = useRef(0)
 
-  const wordAsset = useMemo(() => createWordTexture(), [])
-  const solver = useMemo(() => new FluidSolver(gl, wordAsset.texture), [gl, wordAsset])
+  const memonAsset = useMemo(() => createWordTexture(MEMON_GLYPHS), [])
+  const saabAsset = useMemo(() => createWordTexture(SAAB_GLYPHS), [])
+  const solver = useMemo(
+    () => new FluidSolver(gl, memonAsset.texture, saabAsset.texture),
+    [gl, memonAsset, saabAsset],
+  )
 
   const display = useMemo(() => {
     const quadGeo = new THREE.PlaneGeometry(2, 2)
@@ -25,7 +31,9 @@ export function Experience() {
       depthTest: false,
       depthWrite: false,
       uniforms: {
-        uWordTex: { value: wordAsset.texture },
+        uWordTex: { value: memonAsset.texture },
+        uSaabTex: { value: saabAsset.texture },
+        uSaabFillTex: { value: solver.saabFillTexture },
         uDyeTex: { value: solver.dyeTexture },
         uVelTex: { value: solver.velTexture },
         uResolution: { value: new THREE.Vector2(1, 1) },
@@ -33,25 +41,29 @@ export function Experience() {
         uTime: { value: 0 },
         uWordWidth: { value: 1.38 },
         uWordHeight: { value: 0.3 },
-        uPivot: { value: new THREE.Vector2(-0.69, 0.052) },
+        uPivot: { value: new THREE.Vector2(-0.99, 0.052) },
         uAngle: { value: 0 },
         uPanY: { value: 0 },
         uBaseWaterline: { value: BASE_WATERLINE },
         uParallax: { value: new THREE.Vector2(0, 0) },
         uInkEmit: { value: 0 },
+        uSaabWidth: { value: 1.48 },
+        uSaabHeight: { value: 0.35 },
+        uSaabCenter: { value: new THREE.Vector2(0, SAAB_CENTER_Y) },
       },
     })
     return { quadGeo, material }
-  }, [solver, wordAsset])
+  }, [memonAsset, saabAsset, solver])
 
   useEffect(() => {
     return () => {
       display.quadGeo.dispose()
       display.material.dispose()
       solver.dispose()
-      wordAsset.dispose()
+      memonAsset.dispose()
+      saabAsset.dispose()
     }
-  }, [display, solver, wordAsset])
+  }, [display, memonAsset, saabAsset, solver])
 
   useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.033)
@@ -81,18 +93,26 @@ export function Experience() {
 
     const visW = VIS_HEIGHT * aspect
     const wordWidth = Math.min(visW * 0.68, 1.38)
-    const wordHeight = wordWidth / Math.max(wordAsset.wordAspect, 0.1)
-    const pivotX = -wordWidth * 0.5
+    const wordHeight = wordWidth / Math.max(memonAsset.wordAspect, 0.1)
+    const pivotX = Math.max(-visW * 0.45, -wordWidth * 0.72)
     const pivotY = 0.052
 
-    // Map pointer screen coordinates directly into tank (tx, ty)
+    const saabWidth = Math.min(visW * 0.7, 1.48)
+    const saabHeight = saabWidth / Math.max(saabAsset.wordAspect, 0.1)
+
     const pointerTankX = (pointerState.x - 0.5) * visW
     const pointerTankY = (pointerState.y - BASE_WATERLINE) * VIS_HEIGHT - scrollState.panY
 
     const scrollDelta = Math.max(0, scrollState.progress - prevProgressRef.current)
     prevProgressRef.current = scrollState.progress
 
-    const scrollBoost = Math.min(1.5, Math.max(0, scrollState.velocity) + scrollDelta * 35)
+    const rawBoost = Math.min(1.5, Math.max(0, scrollState.velocity) + scrollDelta * 35)
+    scrollBoostRef.current = THREE.MathUtils.lerp(
+      scrollBoostRef.current,
+      rawBoost,
+      Math.min(1, dt * 6),
+    )
+    const scrollBoost = scrollBoostRef.current
     const subSteps = scrollState.inkEmit > 0.01 ? Math.min(5, 1 + Math.floor(scrollDelta * 120)) : 1
     const stepDt = Math.min(dt, 0.018)
 
@@ -111,12 +131,16 @@ export function Experience() {
         pointerTankY,
         pointerVelX: pointerState.vx * 0.6,
         pointerVelY: pointerState.vy * 0.6,
+        saabWidth,
+        saabHeight,
+        saabCenterY: SAAB_CENTER_Y,
       })
     }
 
     const u = display.material.uniforms
     u.uDyeTex.value = solver.dyeTexture
     u.uVelTex.value = solver.velTexture
+    u.uSaabFillTex.value = solver.saabFillTexture
     u.uResolution.value.set(width, height)
     u.uVisSize.value.set(visW, VIS_HEIGHT)
     u.uTime.value = elapsed
@@ -127,6 +151,9 @@ export function Experience() {
     u.uPanY.value = scrollState.panY
     u.uParallax.value.set(pointerState.parallaxX, pointerState.parallaxY)
     u.uInkEmit.value = scrollState.inkEmit
+    u.uSaabWidth.value = saabWidth
+    u.uSaabHeight.value = saabHeight
+    u.uSaabCenter.value.set(0, SAAB_CENTER_Y)
   })
 
   return (

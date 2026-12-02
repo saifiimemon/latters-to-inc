@@ -7,12 +7,12 @@ export interface WordTextureAsset {
   dispose: () => void
 }
 
-interface GlyphSpec {
+export interface GlyphSpec {
   char: string
   kerningAfterRatio: number
 }
 
-const GLYPHS: readonly GlyphSpec[] = [
+export const MEMON_GLYPHS: readonly GlyphSpec[] = [
   { char: 'M', kerningAfterRatio: 0.055 },
   { char: 'E', kerningAfterRatio: 0.055 },
   { char: 'M', kerningAfterRatio: 0.055 },
@@ -20,11 +20,20 @@ const GLYPHS: readonly GlyphSpec[] = [
   { char: 'N', kerningAfterRatio: 0 },
 ]
 
+export const SAAB_GLYPHS: readonly GlyphSpec[] = [
+  { char: 'S', kerningAfterRatio: 0.045 },
+  { char: 'A', kerningAfterRatio: 0.035 },
+  { char: 'A', kerningAfterRatio: 0.045 },
+  { char: 'B', kerningAfterRatio: 0 },
+]
+
 const FONT_SIZE = 320
 const FONT_FAMILY = '"Montserrat", "Futura", "Helvetica Neue", Arial, sans-serif'
 const FONT_SPEC = `800 ${FONT_SIZE}px ${FONT_FAMILY}`
 
-export function createWordTexture(): WordTextureAsset {
+export function createWordTexture(
+  glyphs: readonly GlyphSpec[] = MEMON_GLYPHS,
+): WordTextureAsset {
   const canvas = document.createElement('canvas')
   canvas.width = 2048
   canvas.height = 460
@@ -65,8 +74,8 @@ export function createWordTexture(): WordTextureAsset {
 
     const placements: Array<{ char: string; x: number }> = []
 
-    for (let i = 0; i < GLYPHS.length; i++) {
-      const { char, kerningAfterRatio } = GLYPHS[i]
+    for (let i = 0; i < glyphs.length; i++) {
+      const { char, kerningAfterRatio } = glyphs[i]
       const metrics = ctx.measureText(char)
 
       const leftBound = metrics.actualBoundingBoxLeft ?? 0
