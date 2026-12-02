@@ -13,13 +13,11 @@ interface GlyphSpec {
 }
 
 const GLYPHS: readonly GlyphSpec[] = [
-  { char: 'T', kerningAfterRatio: -0.025 },
-  { char: 'A', kerningAfterRatio: 0.05 },
   { char: 'M', kerningAfterRatio: 0.055 },
-  { char: 'A', kerningAfterRatio: 0.055 },
-  { char: 'R', kerningAfterRatio: 0.065 },
-  { char: 'I', kerningAfterRatio: 0.025 },
-  { char: '.', kerningAfterRatio: 0 },
+  { char: 'E', kerningAfterRatio: 0.055 },
+  { char: 'M', kerningAfterRatio: 0.055 },
+  { char: 'O', kerningAfterRatio: 0.055 },
+  { char: 'N', kerningAfterRatio: 0 },
 ]
 
 const FONT_SIZE = 320
