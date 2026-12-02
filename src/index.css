@@ -1,0 +1,41 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
+  background-color: #ffffff;
+  color-scheme: light;
+}
+
+#root {
+  width: 100%;
+  min-height: 100%;
+}
+
+.webgl-stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+}
+
+.scroll-track {
+  position: relative;
+  width: 100%;
+  height: 580vh;
+  z-index: 2;
+  pointer-events: none;
+}
+
+canvas {
+  display: block;
+}

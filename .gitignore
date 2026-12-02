@@ -1,0 +1,20 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Dependencies
+node_modules
+
+# Build outputs
+dist
+dist-ssr
+*.local
+
+# Editor / OS
+.antigravity
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
